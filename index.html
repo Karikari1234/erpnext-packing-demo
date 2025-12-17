@@ -1,0 +1,476 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>ERPNext 15 - Garment Packing List Prototype</title>
+    <style>
+      /* CSS to Mimic ERPNext 15 / Frappe Framework UI */
+      :root {
+        --gray-50: #f9fafb;
+        --gray-100: #f3f4f6;
+        --gray-200: #e5e7eb;
+        --gray-300: #d1d5db;
+        --gray-700: #374151;
+        --primary: #5e64ff; /* ERPNext Purple/Blue */
+        --border-color: #d1d8dd;
+        --text-color: #1f272e;
+      }
+
+      body {
+        font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI",
+          Roboto, Helvetica, Arial, sans-serif;
+        background-color: var(--gray-50);
+        color: var(--text-color);
+        margin: 0;
+        padding: 20px;
+      }
+
+      /* The Form Container */
+      .frappe-card {
+        background: white;
+        border: 1px solid var(--border-color);
+        border-radius: 8px;
+        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+        max-width: 1200px;
+        margin: 0 auto;
+        padding: 20px;
+      }
+
+      .form-header {
+        border-bottom: 1px solid var(--border-color);
+        padding-bottom: 15px;
+        margin-bottom: 20px;
+      }
+
+      h2 {
+        margin: 0;
+        font-size: 18px;
+        font-weight: 600;
+      }
+      .sub-text {
+        font-size: 12px;
+        color: var(--gray-700);
+        margin-top: 5px;
+      }
+
+      /* Grid Layout for Header Fields */
+      .field-group {
+        display: grid;
+        grid-template-columns: 1fr 1fr 1fr;
+        gap: 20px;
+        margin-bottom: 20px;
+      }
+
+      .control-label {
+        display: block;
+        font-size: 12px;
+        color: var(--gray-700);
+        margin-bottom: 4px;
+      }
+
+      input,
+      select {
+        width: 100%;
+        padding: 6px 10px;
+        font-size: 13px;
+        border: 1px solid var(--border-color);
+        border-radius: 4px;
+        background-color: var(--gray-50);
+        box-sizing: border-box;
+      }
+
+      input:focus,
+      select:focus {
+        outline: none;
+        border-color: var(--primary);
+        background-color: white;
+      }
+
+      /* The Packing Grid (Child Table) */
+      .grid-wrapper {
+        border: 1px solid var(--border-color);
+        border-radius: 4px;
+        overflow-x: auto;
+      }
+
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 12px;
+      }
+
+      th {
+        background-color: var(--gray-100);
+        text-align: left;
+        padding: 8px;
+        font-weight: 600;
+        color: var(--gray-700);
+        border-bottom: 1px solid var(--border-color);
+        white-space: nowrap;
+      }
+
+      td {
+        padding: 4px;
+        border-bottom: 1px solid var(--border-color);
+      }
+
+      /* Specific Column Widths */
+      .col-xs {
+        width: 50px;
+      }
+      .col-sm {
+        width: 80px;
+      }
+      .col-md {
+        width: 120px;
+      }
+      .col-lg {
+        width: 200px;
+      }
+
+      /* Inputs inside table */
+      td input,
+      td select {
+        border: none;
+        background: transparent;
+        padding: 4px;
+        width: 100%;
+      }
+
+      td input:focus,
+      td select:focus {
+        background: white;
+        box-shadow: 0 0 0 2px var(--primary);
+        border-radius: 2px;
+      }
+
+      /* Read Only Cells */
+      .read-only {
+        background-color: #fcfcfc;
+        color: #777;
+        font-weight: bold;
+        text-align: right;
+      }
+
+      /* Size Legend styling */
+      .size-map-cell {
+        background-color: #eef2ff;
+        color: #3b4ed8;
+        font-weight: 600;
+        font-size: 11px;
+        text-align: center;
+        border-radius: 4px;
+      }
+
+      /* Buttons */
+      .btn {
+        background-color: var(--gray-100);
+        border: 1px solid var(--border-color);
+        padding: 6px 12px;
+        font-size: 12px;
+        cursor: pointer;
+        border-radius: 4px;
+        margin-top: 10px;
+      }
+      .btn:hover {
+        background-color: var(--gray-200);
+      }
+
+      .totals-section {
+        margin-top: 20px;
+        text-align: right;
+        font-size: 14px;
+        font-weight: 600;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="frappe-card">
+      <!-- Header -->
+      <div class="form-header">
+        <h2>Garment Packing List</h2>
+        <div class="sub-text">New Document - Not Saved</div>
+      </div>
+
+      <!-- Master Fields -->
+      <div class="field-group">
+        <div>
+          <label class="control-label">Customer</label>
+          <input type="text" value="Cia Hering" readonly />
+        </div>
+        <div>
+          <label class="control-label">Buyer PO (Mother Data)</label>
+          <input type="text" value="2025-408E" readonly />
+        </div>
+        <div>
+          <label class="control-label">Invoice No</label>
+          <input type="text" placeholder="e.g. AFL-1684" />
+        </div>
+      </div>
+
+      <!-- The Magic Grid -->
+      <div>
+        <label class="control-label">Packing Carton Details</label>
+        <div class="grid-wrapper">
+          <table id="packingTable">
+            <thead>
+              <tr>
+                <th
+                  colspan="2"
+                  style="text-align: center; border-right: 1px solid #ddd"
+                >
+                  Carton Range
+                </th>
+                <th
+                  colspan="3"
+                  style="text-align: center; border-right: 1px solid #ddd"
+                >
+                  Item Details
+                </th>
+                <th
+                  colspan="6"
+                  style="text-align: center; border-right: 1px solid #ddd"
+                >
+                  Size Matrix (Qty Per Carton)
+                </th>
+                <th colspan="2" style="text-align: center">Calculations</th>
+              </tr>
+              <tr>
+                <!-- Range -->
+                <th class="col-xs">Start</th>
+                <th class="col-xs" style="border-right: 1px solid #ddd">End</th>
+
+                <!-- Item -->
+                <th class="col-md">Style</th>
+                <th class="col-sm">Color</th>
+                <th class="col-lg" style="border-right: 1px solid #ddd">
+                  Size Legend (Auto)
+                </th>
+
+                <!-- Slots (Generic) -->
+                <th class="col-xs">Slot 1</th>
+                <th class="col-xs">Slot 2</th>
+                <th class="col-xs">Slot 3</th>
+                <th class="col-xs">Slot 4</th>
+                <th class="col-xs">Slot 5</th>
+                <th class="col-xs" style="border-right: 1px solid #ddd">
+                  Slot 6
+                </th>
+
+                <!-- Totals -->
+                <th class="col-sm">Ctns</th>
+                <th class="col-sm">Total Pcs</th>
+              </tr>
+            </thead>
+            <tbody>
+              <!-- Row 1 -->
+              <tr class="data-row">
+                <td>
+                  <input
+                    type="number"
+                    class="c-start"
+                    value="1"
+                    oninput="calculateRow(this)"
+                  />
+                </td>
+                <td style="border-right: 1px solid #ddd">
+                  <input
+                    type="number"
+                    class="c-end"
+                    value="1"
+                    oninput="calculateRow(this)"
+                  />
+                </td>
+
+                <td>
+                  <select class="style-select" onchange="updateLegend(this)">
+                    <option value="" disabled selected>Select Style...</option>
+                    <option value="04RJ">04RJ (Jackets)</option>
+                    <option value="JEAN-99">JEAN-99 (Pants)</option>
+                  </select>
+                </td>
+                <td><input type="text" value="AX7" /></td>
+                <td class="size-map-cell" style="border-right: 1px solid #ddd">
+                  -- Select Style --
+                </td>
+
+                <!-- Size Inputs -->
+                <td>
+                  <input
+                    type="number"
+                    class="qty-slot"
+                    placeholder="-"
+                    oninput="calculateRow(this)"
+                  />
+                </td>
+                <td>
+                  <input
+                    type="number"
+                    class="qty-slot"
+                    placeholder="-"
+                    oninput="calculateRow(this)"
+                  />
+                </td>
+                <td>
+                  <input
+                    type="number"
+                    class="qty-slot"
+                    placeholder="-"
+                    oninput="calculateRow(this)"
+                  />
+                </td>
+                <td>
+                  <input
+                    type="number"
+                    class="qty-slot"
+                    placeholder="-"
+                    oninput="calculateRow(this)"
+                  />
+                </td>
+                <td>
+                  <input
+                    type="number"
+                    class="qty-slot"
+                    placeholder="-"
+                    oninput="calculateRow(this)"
+                  />
+                </td>
+                <td style="border-right: 1px solid #ddd">
+                  <input
+                    type="number"
+                    class="qty-slot"
+                    placeholder="-"
+                    oninput="calculateRow(this)"
+                  />
+                </td>
+
+                <!-- Read Only Calculations -->
+                <td>
+                  <input
+                    type="text"
+                    class="row-ctns read-only"
+                    readonly
+                    value="0"
+                  />
+                </td>
+                <td>
+                  <input
+                    type="text"
+                    class="row-total read-only"
+                    readonly
+                    value="0"
+                  />
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <button class="btn" onclick="addRow()">+ Add Row</button>
+      </div>
+
+      <!-- Grand Totals -->
+      <div class="totals-section">
+        <p>Total Cartons: <span id="grandTotalCartons">0</span></p>
+        <p>Total Quantity: <span id="grandTotalQty">0</span> Pcs</p>
+      </div>
+    </div>
+
+    <script>
+      // 1. THE DICTIONARY (Simulates fetching from Style Master)
+      // This connects the Style Code to the meaning of "Slot 1, Slot 2..."
+      const styleDatabase = {
+        "04RJ": ["XP", "P", "M", "G", "XG", "XXG"],
+        "JEAN-99": ["36", "38", "40", "42", "44", "46"],
+      };
+
+      // 2. LOGIC: Update the Legend when Style changes
+      function updateLegend(selectElement) {
+        const row = selectElement.closest("tr");
+        const styleCode = selectElement.value;
+        const legendCell = row.querySelector(".size-map-cell");
+        const inputs = row.querySelectorAll(".qty-slot");
+
+        if (styleDatabase[styleCode]) {
+          // Create a string like [XP] - [P] - [M]...
+          const sizes = styleDatabase[styleCode];
+          legendCell.textContent = sizes.join(" - ");
+
+          // Update placeholders for inputs to help user
+          inputs.forEach((input, index) => {
+            if (sizes[index]) {
+              input.placeholder = sizes[index];
+              input.disabled = false;
+            } else {
+              input.placeholder = "N/A";
+              input.disabled = true;
+              input.value = "";
+            }
+          });
+        }
+        calculateRow(selectElement);
+      }
+
+      // 3. LOGIC: Calculate Row Math (Cartons * Qty)
+      function calculateRow(element) {
+        const row = element.closest("tr");
+
+        // Get Carton Range
+        const start = parseInt(row.querySelector(".c-start").value) || 0;
+        const end = parseInt(row.querySelector(".c-end").value) || 0;
+
+        // Calculate Total Cartons for this row
+        let totalCartons = 0;
+        if (start > 0 && end >= start) {
+          totalCartons = end - start + 1;
+        }
+        row.querySelector(".row-ctns").value = totalCartons;
+
+        // Sum up the Slots (Pcs per Carton)
+        let pcsPerCarton = 0;
+        row.querySelectorAll(".qty-slot").forEach((input) => {
+          pcsPerCarton += parseInt(input.value) || 0;
+        });
+
+        // Calculate Grand Total for this Row
+        const rowTotal = totalCartons * pcsPerCarton;
+        row.querySelector(".row-total").value = rowTotal;
+
+        calculateGrandTotals();
+      }
+
+      // 4. LOGIC: Calculate Bottom Totals
+      function calculateGrandTotals() {
+        let grandQty = 0;
+        let grandCartons = 0;
+
+        document.querySelectorAll("tbody tr").forEach((row) => {
+          grandQty += parseInt(row.querySelector(".row-total").value) || 0;
+          grandCartons += parseInt(row.querySelector(".row-ctns").value) || 0;
+        });
+
+        document.getElementById("grandTotalQty").innerText =
+          grandQty.toLocaleString();
+        document.getElementById("grandTotalCartons").innerText =
+          grandCartons.toLocaleString();
+      }
+
+      // 5. HELPER: Add new row (Visual simulation only)
+      function addRow() {
+        const table = document
+          .getElementById("packingTable")
+          .getElementsByTagName("tbody")[0];
+        const newRow = table.rows[0].cloneNode(true);
+
+        // Reset values in new row
+        newRow.querySelectorAll("input").forEach((input) => (input.value = ""));
+        newRow.querySelector(".size-map-cell").textContent =
+          "-- Select Style --";
+        newRow.querySelector(".c-start").value = ""; // Logic to auto-increment next start could go here
+        newRow.querySelector(".c-end").value = "";
+
+        table.appendChild(newRow);
+      }
+    </script>
+  </body>
+</html>
